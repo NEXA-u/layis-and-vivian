@@ -1,0 +1,317 @@
+<!doctype html>
+<!-- NOTES FOR THE NEXT AI
+Layis and Vivian, anniversary game (monthly, on the 24th). Home page first, then an original top-down pixel night town, phone sideways, free.
+Frames: Vivian pink, Layis black, both turning red over days 24 Dec 2026 to 1 Jan 2027. Characters start foggy.
+Mostly English, rare Hungarian (translated) and a little Arabic humor. More characters and habits come slowly.
+Not built: live sync between phones (Firebase free), real capsule lock, voice/photo/video, endings.
+Handle hard themes gently; never show self-harm. No private letters in public code.
+Work in small steps; after each, list done, decided, next.
+-->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Layis and Vivian</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0d0508;color:#eeeafc;font:18px/1.5 "Pixelify Sans",monospace}
+[hidden]{display:none!important}
+button,input,textarea,select,summary{font:inherit}
+button{background:#e0243f;color:#fff;border:0;border-bottom:4px solid #7d0f1f;padding:8px 14px;margin:4px;cursor:pointer;box-shadow:0 0 10px #ff2a4d}
+input,textarea,select{width:100%;margin:4px 0;padding:6px}
+canvas{image-rendering:pixelated;display:block}
+#home{max-width:720px;margin:auto;padding:16px}
+#hero{width:100%}
+h1,h2{color:#e0243f;font-weight:400;margin:12px 0 6px}
+.card{background:#1c0a10;border:3px solid #8e1b2f;padding:12px;margin:12px 0}
+#game{position:fixed;inset:0;height:100dvh;user-select:none}
+#world{width:100%;height:100%;touch-action:none}
+#top{position:absolute;top:env(safe-area-inset-top,0px);left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;text-shadow:2px 2px #000}
+#top button{pointer-events:auto;text-shadow:none}
+#act{position:absolute;right:18px;bottom:18px;min-width:96px;min-height:64px}
+#talk{position:absolute;left:4%;right:4%;bottom:10px;max-height:85%;overflow:auto;border:6px solid var(--c);outline:2px solid #fff;padding:10px;display:flex;gap:12px;cursor:pointer}
+#talk.Vivian{background:#ffe3ee;color:#3a1226}
+#talk.Layis{background:#141216}
+#face{width:96px;height:96px;flex:none}
+#name{background:var(--c);color:#fff;padding:0 10px}
+#words{flex:1}
+#journal{position:absolute;inset:8% 8%;overflow:auto;margin:0}
+#rot{display:none;position:absolute;inset:0;background:#0d0508;z-index:5;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+@media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}
+#feel{position:absolute;left:10px;top:70px;width:140px;background:#14050acc;border:2px solid #ff2a4d;padding:4px 8px;font-size:14px}
+#joy{width:100%;accent-color:#ff2a4d}.legend{color:#ff4d6d;text-shadow:0 0 8px #ff2a4d}
+#pop{position:absolute;left:50%;top:20%;transform:translateX(-50%);opacity:0;pointer-events:none;background:#14050a;border:3px solid #ff2a4d;box-shadow:0 0 24px #ff2a4d;padding:10px 20px;text-align:center;white-space:pre}
+#pop.go{animation:pop 2.8s forwards}@keyframes pop{0%{opacity:0;scale:.5}15%,80%{opacity:1;scale:1}100%{opacity:0}}
+</style></head><body>
+<main id="home">
+ <canvas id="hero" width="320" height="140" aria-label="Two people by a river at night"></canvas>
+ <h1>Layis and Vivian</h1>
+ <p id="date24"></p>
+ <p>We start unclear, in the fog. Day by day, together, we find out who we are.</p>
+ <button data-who="Layis">Start as Layis</button><button data-who="Vivian">Start as Vivian</button>
+ <div class="card"><h2>How we began</h2><p>I moved from the Netherlands to Saudi and felt very alone. I sent a girl a reel and asked what she would buy in a supermarket. She answered with a joke, and we started talking.</p></div>
+ <div class="card"><h2>Letters for you</h2><div id="letters"></div></div>
+ <div class="card"><h2>Memory jar</h2><input id="mem" aria-label="A memory or idea" placeholder="A memory or an idea"><button id="addMem">Add to the jar</button><ul id="mems"></ul></div>
+ <div class="card"><h2>Time capsule</h2><p id="capInfo"></p><textarea id="cap" rows="3" aria-label="Capsule note" placeholder="Something for us to read in 3 years"></textarea><button id="seal">Seal it</button><ul id="caps"></ul></div>
+</main>
+<div id="game" hidden>
+ <canvas id="world"></canvas>
+ <div id="top"><span id="hud"></span><span><button id="bbtn">Bag</button><button id="wbtn">Wall</button><button id="jbtn">Journal</button><button id="hbtn">Home</button></span></div>
+ <button id="act" hidden></button><div id="feel"><span id="fname"></span><progress id="joy" max="100"></progress><button id="tease">Tease</button></div><div id="pop" role="status"></div>
+ <div id="talk" hidden><canvas id="face" width="24" height="24"></canvas><div id="words"><span id="name"></span><p id="line"></p>
+  <div id="ask" hidden><textarea id="ans" rows="2" aria-label="Your answer"></textarea>
+  <select id="mood" aria-label="How do you feel?"><option>Happy</option><option>Calm</option><option>Tired</option><option>Sad</option><option>Not sure</option></select>
+  <small>Saved on this device only. Nobody is notified. If you might hurt yourself, tell someone near you or call 911 in Saudi, 112 in Europe.</small><br><button id="save">Save today</button></div></div></div>
+ <div id="journal" class="card" hidden></div>
+ <div id="rot"><p>Turn your phone sideways to play.</p><button id="anyway">Play upright</button></div>
+</div>
+<script>
+// EDIT HERE
+const LETTERS=[["First letter","Your letter goes here."],["Second letter","Another letter goes here."]];
+const Q=["If you were in a supermarket, what would you like to buy?","What did you first notice about me?","What makes you feel like yourself?","Which small habit of mine do you like?","What was hard lately, and what would help?","What should our house by the river have?","What are you proud of me for?","Who are you becoming?","What do you want us to do next year?"];
+const REPLY={Happy:"I like seeing you like this.",Calm:"Let’s stay here a while.",Tired:"Rest a bit. We can go slowly.",Sad:"I’m glad you told me. Please tell someone near you today too.","Not sure":"That’s okay. We can find out slowly."};
+const ROOMS={"Vác church":"A quiet place near the Danube.","Café":"White chocolate for Vivian, coffee for Layis.","College":"One college for everyone. Exam notes everywhere.","Music class":"Guitars on the wall. Time to practice.","Gym":"Weights, mirrors and loud music.","Pizza Caesar":"Fresh pizza is ready."};
+const START=new Date(2026,11,24),OPEN=new Date(2030,0,1);
+
+const $=id=>document.getElementById(id),mem={};
+function read(k,d){try{return JSON.parse(localStorage.getItem(k))||mem[k]||d}catch(e){return mem[k]||d}}
+function write(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+let S=read("lv2:shared",{mems:[],caps:[]}),P={days:{},fish:{},sits:0,places:{}},who="",room=null,out,cam={x:0,y:0};
+let keys={},stick=null,down=null,target=null,pend=null,sit=null,fish=null,msg={t:"",u:0},walking=false,follow=false;
+let lines=[],step=0,asking=0,full="",timer;
+const p={x:136,y:224,dir:"down"},q={x:184,y:224,dir:"down"};
+const other=()=>who==="Vivian"?"Layis":"Vivian";
+const close=()=>Object.keys(P.days).length/Q.length;
+const today=()=>Math.max(0,Math.min(Q.length,Math.floor((new Date()-START)/864e5)+1));
+const waiting=()=>{for(let d=1;d<=today();d++)if(!P.days[d])return d;return 0};
+const save=()=>write("lv2:"+who,P);
+const note=t=>msg={t,u:performance.now()+4000};
+const busy=()=>!$("talk").hidden||!$("journal").hidden;
+
+// drawing
+const box=(g,c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+function col(hex,red=0){const c=close(),f=(1-c)*.65,n=parseInt(hex.slice(1),16);
+ return "rgb("+[n>>16,n>>8&255,n&255].map((v,i)=>{v+=([215,38,61][i]-v)*c*red;return Math.round(v+([150,148,175][i]-v)*f)})+")"}
+function person(g,n,x,y,dir="down",s=0,sitting=false){
+ x=Math.round(x);y=Math.round(y);
+ const v=n==="Vivian",hair=col(v?"#e8793a":"#2a2026"),shirt=col(v?"#ff8fbd":"#26262e",.85),skin=col("#f2c6a0"),dark=col("#241c38");
+ box(g,"rgba(0,0,0,.25)",x-6,y-1,12,3);
+ if(!sitting){box(g,dark,x-4,y-4-(s>0),3,4);box(g,dark,x+1,y-4-(s<0),3,4)}
+ box(g,shirt,x-5,y-11,10,7);box(g,skin,x-7,y-10,2,5);box(g,skin,x+5,y-10,2,5);
+ box(g,skin,x-5,y-19,10,8);box(g,hair,x-6,y-22,12,5);
+ if(v){box(g,hair,x-7,y-19,3,11);box(g,hair,x+4,y-19,3,11)}
+ if(dir==="up")box(g,hair,x-5,y-19,10,7);
+ else{if(dir!=="right")box(g,dark,x-3,y-15,2,2);if(dir!=="left")box(g,dark,x+1,y-15,2,2)}
+}
+
+// town
+const T=16,W=48,H=32;
+const B=[["Vivian’s home",3,7,6,5,"#d9618a"],["Vác church",11,7,6,5,"#8e1b2f"],["Café",3,20,6,5,"#a8324a"],["College",12,20,7,5,"#5d4a8e"],["Layis’s home",28,7,6,5,"#3a2a30"],["Music class",36,7,6,5,"#b3122e"],["Gym",28,20,5,5,"#555566"],["Pizza Caesar",34,20,6,5,"#d2452f"],["Supermarket",41,20,5,5,"#2f7d6f"]];
+const BENCH=[[19,19],[26,19],[43,13]],LAMP=[[4,14],[10,14],[21,14],[27,14],[35,14],[44,14],[8,25],[30,27]];
+const water=(x,y)=>x>=22&&x<=25, plank=(x,y)=>(y===15||y===16)&&water(x)||(y===22&&x>=20&&x<=23);
+const path=(x,y)=>((y===15||y===16||y===26)&&x>2&&x<46)||((x===10||x===27||x===40)&&y>15&&y<27)||([6,14,31,39].includes(x)&&y>11&&y<15);
+const inB=(x,y,m=0)=>B.some(b=>x>=b[1]-m&&x<b[1]+b[3]+m&&y>=b[2]-m&&y<b[2]+b[4]+m);
+const TREE=new Set();
+for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x<2||y<2||x>45||y>29||(x*7+y*13)%19===0)&&!water(x)&&!path(x,y)&&!inB(x,y,1)&&!BENCH.some(b=>Math.abs(b[0]-x)<3&&Math.abs(b[1]-y)<2)&&!(y>=18&&y<=23&&x>=18&&x<=28)&&!(y>=8&&y<=15&&((x>17&&x<21)||(x>33&&x<39)||(x>41&&x<46))))TREE.add(x+","+y);
+const solid=(x,y)=>x<0||y<0||x>=W||y>=H||(water(x)&&!plank(x,y))||inB(x,y)||TREE.has(x+","+y);
+function free(x,y){if(room)return x>12&&x<212&&y>48&&y<136;
+ return ![[x-5,y-4],[x+5,y-4],[x-5,y+1],[x+5,y+1]].some(([a,b])=>solid(Math.floor(a/T),Math.floor(b/T)))}
+function move(o,dx,dy){let m=false;
+ if(dx&&free(o.x+dx,o.y)){o.x+=dx;m=true}if(dy&&free(o.x,o.y+dy)){o.y+=dy;m=true}
+ o.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?"left":"right"):(dy<0?"up":"down");return m}
+
+// things you can do
+function spots(){
+ const f={x:room?160:q.x,y:room?104:q.y,r:28,label:!joined?"Hold hands":waiting()?"Talk":"Say hi",act:!joined?join:talk};
+ if(room){const l=[{x:112,y:134,r:room==="Car"?999:14,label:"Go out",act:leave}];
+  if(room==="Supermarket")l.unshift({x:112,y:70,r:40,label:"Shop",act:shop});
+  else if(room.includes("home"))l.unshift({x:60,y:96,r:28,label:"Journal",act:journal},{x:186,y:90,r:30,label:room[0]==="L"?"Play BO2":"Rest",act:()=>say("",room[0]==="L"?"One more round of BO2 while friends talk on Discord.":"A soft, quiet nap.")});
+  else if(room!=="Car")l.unshift({x:112,y:70,r:28,label:"Look",act:()=>say("",ROOMS[room])});
+  if(joined)l.push(f);return l}
+ const l=B.map(b=>({x:(b[1]+b[3]/2)*T,y:(b[2]+b[4])*T+6,r:18,label:"Enter",hit:b,act:()=>enter(b[0])}));
+ BENCH.forEach(([x,y])=>l.push({x:x*T+8,y:y*T+12,r:18,label:"Sit",act:()=>{p.x=x*T+3;p.y=y*T+12;p.dir=q.dir="down";sit={x:p.x,y:p.y};P.sits++;save();if(joined)cheer(10)}}));
+ l.push({x:23*T+8,y:22*T+10,r:24,label:"Fish",act:()=>{p.x=23*T+8;p.y=22*T+11;p.dir="right";fish={t:1.5+Math.random()*2.5}}},
+  {x:44*T,y:10*T,r:24,label:"Dig",act:dig},{x:35*T+8,y:14*T,r:24,label:"Get in",act:()=>{enter("Car");if(joined)talk()}},
+  {x:27*T,y:10*T,r:22,label:"Water garden",act:()=>say("","The flowers look happier.")});
+ NPC.forEach(([n,x,y,h,c,t])=>l.push({x:x*T,y:y*T,r:22,label:"Hi "+n,act:()=>say("",n+": "+t)}));
+ !joined||waiting()?l.unshift(f):l.push(f);return l}
+const near=()=>spots().find(s=>Math.hypot(s.x-p.x,s.y-p.y)<s.r);
+function act(){if(busy())return;
+ if(fish){if(fish.t<=0){const c=["river fish","glow fish","old boot","bottle with a note"][Math.random()*4|0];P.fish[c]=(P.fish[c]||0)+1;save();note("You caught: "+c)}else note("Too early.");fish=null;return}
+ const s=near();if(s)s.act()}
+function enter(n){out={x:p.x,y:p.y};room=n;P.places[n]=1;save();p.x=112;p.y=122;p.dir="up";sit=target=null}
+function leave(){room=null;Object.assign(p,out,{dir:"down"});if(joined){q.x=p.x;q.y=p.y}target=null}
+
+// chat
+function open(l,a=0){lines=l;step=0;asking=a;pend=target=down=stick=null;keys={};$("talk").hidden=false;show()}
+const say=(n,t)=>open([[n,t]]);
+function show(){const [n,t]=lines[step],name=n||who,el=$("talk"),base=name==="Vivian"?[255,95,162]:[0,0,0];
+ el.className=name;el.style.setProperty("--c","rgb("+base.map((v,i)=>Math.round(v+([215,38,61][i]-v)*close()))+")");
+ $("name").textContent=n;$("name").hidden=!n;
+ const g=$("face").getContext("2d");g.clearRect(0,0,24,24);person(g,name,12,22);
+ full=t;let i=0;clearInterval(timer);$("line").textContent="";
+ timer=setInterval(()=>{$("line").textContent=full.slice(0,++i);if(i>=full.length)clearInterval(timer)},22);
+ $("ask").hidden=!(asking&&step===lines.length-1)}
+function next(){if($("line").textContent.length<full.length){clearInterval(timer);$("line").textContent=full}
+ else if(step<lines.length-1){step++;show()}else if(!asking)$("talk").hidden=true}
+function talk(){const d=waiting(),o=other(),c=close();
+ if(!d)return open(CHATS[Math.random()*CHATS.length|0]);
+ open(d===1?[["","A reel arrives through the fog."],["Layis",Q[0]],[o,"Your turn. What would you buy?"]]
+  :[[o,c<.34?"I’m still unsure of myself. Can I ask you something?":c<.67?"It’s easier to talk to you now.":"I like who I am next to you."],[o,Q[d-1]]],d)}
+function journal(){const j=$("journal");j.hidden=false;target=down=stick=null;keys={};
+ const text=Object.entries(P.days).map(([d,a])=>"Day "+d+" ("+a.mood+"): "+a.text).join("\n")||"No answers yet.";
+ j.innerHTML='<h2>Journal</h2><p id="stats"></p><p id="old" style="white-space:pre-wrap"></p><button id="copy">Copy my answers</button><button id="shut">Close</button>';
+ $("stats").textContent="Days "+Object.keys(P.days).length+"/9. Closer "+Math.round(close()*100)+"%. Sat together "+P.sits+" times. Places visited "+Object.keys(P.places).length+". Fished: "+(Object.entries(P.fish).map(a=>a.join(" × ")).join(", ")||"nothing yet")+".";
+ $("old").textContent=text;
+ $("copy").onclick=()=>navigator.clipboard.writeText(text).then(()=>$("copy").textContent="Copied",()=>$("copy").textContent="Select the text to copy");
+ $("shut").onclick=()=>j.hidden=true}
+
+// loop
+function update(dt){if(busy())return;
+ let dx=!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft),dy=!!(keys.KeyS||keys.ArrowDown)-!!(keys.KeyW||keys.ArrowUp);
+ if(stick){dx=stick.x;dy=stick.y}
+ const manual=dx||dy;
+ if(manual){target=pend=null}else if(target){dx=target.x-p.x;dy=target.y-p.y;if(Math.hypot(dx,dy)<2){target=null;dx=dy=0}}
+ const l=Math.hypot(dx,dy);walking=false;
+ if(l){sit=fish=null;const s=Math.min(85*dt,target?l:99);walking=move(p,dx/l*s,dy/l*s);if(!walking)target=null}
+ if(pend&&Math.hypot(pend.x-p.x,pend.y-p.y)<pend.r){const a=pend;pend=target=null;a.act()}
+ if(fish&&(fish.t-=dt)<-1.2){fish=null;note("It got away.")}
+ follow=false;
+ if(!room&&joined){const gx=sit?sit.x+12:p.x,gy=sit?sit.y:p.y,d=Math.hypot(gx-q.x,gy-q.y);
+  if(d>200){q.x=p.x;q.y=p.y}else if(d>(sit?2:20)){const s=Math.min(d,75*dt);follow=move(q,(gx-q.x)/d*s,(gy-q.y)/d*s);if(sit&&!follow){q.x=gx;q.y=gy}}
+  else if(sit)q.dir="down"}
+}
+const cv=$("world"),g=cv.getContext("2d");
+const bang=(x,y)=>{box(g,"#fff",x-3,y-36,7,11);box(g,"#d7263d",x-1,y-34,3,4);box(g,"#d7263d",x-1,y-28,3,2)};
+function draw(t){const w=cv.width,h=cv.height,s=walking?(t/150&1?1:-1):0,fs=follow?(t/150&1?1:-1):0;
+ if(room){box(g,"#0d0c1f",0,0,w,h);g.save();g.translate((w-224)/2|0,(h-144)/2|0);if(room==="Car"){carView();g.restore();return}
+  box(g,"#5b3f66",0,0,224,44);box(g,"#9a6f4e",0,44,224,100);for(let y=56;y<144;y+=12)box(g,"#86603f",0,y,224,1);
+  for(const x of[34,164]){box(g,"#3b2a22",x-2,10,30,24);box(g,"#2b3a70",x,12,26,20);box(g,"#ffc2d1",x+17,15,5,5)}
+  box(g,"#3b2a22",98,136,28,8);box(g,"#8d4a63",80,88,66,34);
+  if(room.includes("home")){box(g,"#5a3b28",40,68,42,20);box(g,"#eeeafc",52,72,14,9);box(g,"#eeeafc",170,48,34,44);box(g,"#b5566a",170,64,34,28)}
+  else{box(g,"#5a3b28",66,46,92,18);for(let i=0;i<8;i++)box(g,["#e0243f","#ff8fbd","#8fb4e0"][i%3],72+i*11,40,6,9)}
+  if(joined){person(g,other(),160,104);if(waiting())bang(160,104)}person(g,who,p.x,p.y,p.dir,s);g.restore();return}
+ cam.x=Math.round(Math.max(0,Math.min(W*T-w,p.x-w/2)));cam.y=Math.round(Math.max(0,Math.min(H*T-h,p.y-h/2)));
+ g.save();g.translate(-cam.x,-cam.y);
+ for(let y=cam.y/T|0;y<=(cam.y+h)/T&&y<H;y++)for(let x=cam.x/T|0;x<=(cam.x+w)/T&&x<W;x++){const X=x*T,Y=y*T;
+  if(plank(x,y)){box(g,"#8a6a4a",X,Y,T,T);box(g,"#5a3b28",X,Y+7,T,1);box(g,"#5a3b28",X+15,Y,1,T)}
+  else if(water(x)){box(g,"#35558c",X,Y,T,T);if((x*3+y*5+(t/450|0))%7===0)box(g,"#8fb4e0",X+3,Y+8,8,1)}
+  else if(path(x,y)){box(g,"#9c7f5c",X,Y,T,T);box(g,"#b59a75",X+(x*7+y)%12,Y+(y*5+x)%12,3,2)}
+  else{box(g,(x+y)%2?"#2f5548":"#2d5044",X,Y,T,T);if((x*11+y*7)%5===0){box(g,"#46765c",X+4,Y+8,1,4);box(g,"#46765c",X+7,Y+7,1,5)}
+   if((x*5+y*17)%23===0){box(g,["#e0243f","#ff8fbd","#c9b6ff"][(x+y)%3],X+9,Y+4,3,3);box(g,"#fff",X+10,Y+5,1,1)}}}
+ for(const [n,bx,by,bw,bh,roof]of B){const X=bx*T,Y=by*T,Wd=bw*T,Ht=bh*T,mid=X+Wd/2;
+  box(g,"#d9b99b",X+3,Y+34,Wd-6,Ht-34);box(g,roof,X,Y,Wd,38);for(let i=8;i<38;i+=8)box(g,"rgba(0,0,0,.2)",X,Y+i,Wd,2);
+  box(g,"#8a6a4a",X+10,Y-8,9,12);box(g,"#3b2a22",mid-7,Y+Ht-20,14,20);box(g,"#e0243f",mid+3,Y+Ht-11,2,2);
+  for(const wx of[X+12,X+Wd-26]){box(g,"#3b2a22",wx-1,Y+45,16,16);box(g,"#ffc2d1",wx,Y+46,14,14);box(g,"#3b2a22",wx+6,Y+46,2,14)}
+  g.font="10px 'Pixelify Sans',monospace";g.textAlign="center";box(g,"#3b2a22",mid-30,Y+36,60,11);g.fillStyle="#ffc2d1";g.fillText(n,mid,Y+45)}
+
+ const list=[];
+ for(const k of TREE){const [x,y]=k.split(",").map(Number),X=x*T,Y=y*T;if(X<cam.x-16||X>cam.x+w||Y<cam.y-16||Y>cam.y+h+24)continue;
+  list.push([Y+14,x>25?()=>{box(g,"#8a5a3b",X+7,Y-8,3,23);box(g,"#2f7d4f",X-2,Y-11,20,4);box(g,"#2f7d4f",X+1,Y-15,5,5);box(g,"#2f7d4f",X+11,Y-15,5,5)}:()=>{box(g,"#5a3b28",X+6,Y+6,4,9);box(g,"#1f3d3a",X,Y-6,16,15);box(g,"#2a524a",X+2,Y-11,12,9);box(g,"#3d6b57",X+4,Y-8,4,3)}])}
+ for(const [x,y]of BENCH)list.push([y*T+6,()=>{const X=x*T,Y=y*T;box(g,"#8a5a3b",X-4,Y,24,4);box(g,"#a9744f",X-4,Y+7,24,5);box(g,"#3b2a22",X-3,Y+12,3,3);box(g,"#3b2a22",X+16,Y+12,3,3)}]);
+ for(const [x,y]of LAMP)list.push([y*T+14,()=>{box(g,"#241c38",x*T+7,y*T-6,2,20);box(g,"#e0243f",x*T+4,y*T-12,8,7)}]);
+ list.push([p.y,()=>person(g,who,p.x,p.y,p.dir,s,!!sit)]);
+ list.push([q.y,()=>person(g,other(),q.x,q.y,q.dir,fs,!!sit&&!follow)]);
+ extras(list);list.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());hands();
+ if(fish){g.strokeStyle="#eee";g.beginPath();g.moveTo(p.x+6,p.y-12);g.lineTo(25*T,p.y-2);g.stroke();box(g,"#d7263d",25*T-1,p.y-3+(fish.t<=0?3:0),4,4);if(fish.t<=0)bang(p.x,p.y)}
+ box(g,"rgba(24,18,70,.25)",cam.x,cam.y,w,h);
+ g.globalCompositeOperation="lighter";
+ for(const [x,y]of LAMP){const X=x*T+8,Y=y*T-8,r=g.createRadialGradient(X,Y,2,X,Y,36);r.addColorStop(0,"rgba(255,40,80,.3)");r.addColorStop(1,"rgba(255,40,80,0)");box(g,r,X-36,Y-36,72,72)}
+ g.globalCompositeOperation="source-over";
+ for(let i=0;i<9;i++){g.fillStyle="rgba(200,198,224,"+(1-close())*.11+")";g.beginPath();g.ellipse(cam.x+(i*83+t/90)%(w+120)-60,cam.y+i*47%h,60,14,0,0,7);g.fill()}
+ if(waiting())bang(q.x,q.y);g.restore()}
+function hero(t){const c=$("hero").getContext("2d");
+ box(c,"#1b1a3a",0,0,320,140);for(let i=0;i<60;i++)if((i+(t/600|0))%9)box(c,"#eeeafc",i*83%320,i*37%70,1,1);
+ box(c,"#ffc2d1",262,16,18,18);box(c,"#1b1a3a",256,12,16,16);
+ for(let x=0;x<320;x+=4){const y=66+Math.sin(x/37)*9|0;box(c,"#27325a",x,y,4,90-y)}
+ box(c,"#2d5044",0,86,320,20);box(c,"#35558c",0,104,320,36);for(let i=0;i<14;i++)box(c,"#8fb4e0",(i*47+t/120)%320,110+i*13%28,9,1);
+ box(c,"#d9b99b",48,64,52,30);for(let i=0;i<20;i++)box(c,"#b5566a",74-i*1.7,46+i,i*3.4+2|0,1);box(c,"#ffc2d1",56,72,11,11);box(c,"#3b2a22",80,76,11,18);
+ box(c,"#8a6a4a",176,101,50,7);person(c,"Layis",192,103);person(c,"Vivian",210,103)}
+let last=0;
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+ if($("game").hidden)hero(t);else{update(dt);draw(t);
+  $("hud").textContent=t<msg.u?msg.t:(room||"River town")+". "+(!joined?other()+" is waiting at the river.":waiting()?"Talk to "+other()+".":"Fog "+Math.round((1-close())*100)+"%");
+  const s=busy()?null:fish?{label:fish.t<=0?"Catch!":"Wait"}:near();$("act").hidden=!s;if(s)$("act").textContent=s.label}
+ requestAnimationFrame(loop)}
+
+// input
+function size(){const a=innerWidth/innerHeight;cv.width=a>=1?Math.round(200*a):224;cv.height=a>=1?200:Math.round(224/a)}
+addEventListener("resize",size);
+addEventListener("keydown",e=>{if($("game").hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(["KeyE","Space","Enter"].includes(e.code)){e.preventDefault();if(!e.repeat)$("talk").hidden?act():next()}else keys[e.code]=true});
+addEventListener("keyup",e=>delete keys[e.code]);addEventListener("blur",()=>keys={});
+cv.onpointerdown=e=>{down={x:e.clientX,y:e.clientY,drag:false};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y,d=Math.hypot(dx,dy);
+ if(d>16){down.drag=true;stick={x:dx/d,y:dy/d}}else if(down.drag)stick=null};
+cv.onpointerup=e=>{if(down&&!down.drag&&!busy()){const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*cv.width/r.width+(room?-((cv.width-224)/2|0):cam.x),y=(e.clientY-r.top)*cv.height/r.height+(room?-((cv.height-144)/2|0):cam.y);
+  const hit=spots().find(o=>o.hit&&x>=o.hit[1]*T&&x<(o.hit[1]+o.hit[3])*T&&y>=o.hit[2]*T&&y<(o.hit[2]+o.hit[4])*T||Math.hypot(o.x-x,o.y-8-y)<20);
+  pend=hit||null;target=hit?{x:hit.x,y:hit.y}:{x,y}}down=stick=null};
+cv.onpointercancel=()=>down=stick=null;
+$("act").onclick=act;$("jbtn").onclick=()=>{if(!busy())journal()};
+$("talk").onclick=e=>{if(!e.target.closest("#ask"))next()};
+$("save").onclick=()=>{const text=$("ans").value.trim();if(!text)return $("ans").focus();
+ const mood=$("mood").value;P.days[asking]={text,mood};const ok=save();$("ans").value="";
+ say(other(),REPLY[mood]+(ok?"":" (This browser can’t save. Copy your answers from the journal.)"))};
+$("anyway").onclick=()=>$("rot").hidden=true;
+$("hbtn").onclick=()=>{$("game").hidden=true;$("home").hidden=false;$("talk").hidden=$("journal").hidden=true;if(document.fullscreenElement)document.exitFullscreen()};
+document.querySelectorAll("[data-who]").forEach(b=>b.onclick=()=>{
+ who=b.dataset.who;P=read("lv2:"+who,who==="Vivian"&&read("lv2:Vivi"+"en",0)||{days:read("lv:"+who,{}),fish:{},sits:0,places:{}});
+ room=sit=fish=target=pend=null;begin();
+ $("home").hidden=true;$("game").hidden=false;size();scrollTo(0,0);
+ const touch=matchMedia("(pointer:coarse)").matches;note(touch?"Tap to walk, or drag to steer.":"WASD or click to walk. E to act.");
+ if(touch)try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock("landscape")).catch(()=>{})}catch(e){}});
+
+// bag, moods, wall, friends
+const L="Layis",V="Vivian",SHORTS="Vivian’s army shorts",GIFTS=["Flowers","White chocolate","Dark chocolate","Coffee","Pizza","Socks"];
+const CHATS=[[[L,"Baby"],[V,"yess my boo boo"],[L,"I miss u"],[V,"Baby are u okay? 😣💕"],[L,"Im just tired"],[V,"Come here baby to mama"]],
+[[V,"Did u eat?"],[L,"Like"],[L,"dark chocolate"],[V,"Thats not food popppy"]],
+[[L,"Does ur feet stink baby?"],[V,"EXCUSE ME"],[L,"Y"],[V,"go drink ur coffee"]],
+[[V,"Why does ur head hurts baby?"],[L,"idk"],[V,"Drink water. Stay few mins with me"],[L,"Thank u babuy"]],
+[[V,"When r u home?"],[L,"Few mins"],[V,"Sweet good boy. I’ll wait"]]];
+const MOODS=[["happy",75,"I had a good day. Come sit with me."],["sad",30,"I feel low today. Can u stay?"],["excited",85,"I have so many things to tell u"],["nervous",45,"My exam is soon and I’m nervous."],["upset",25,"I’m a bit mad. Flowers might help."],["flirty",80,"Hi cutie. U look good today."]];
+const NPC=[["Jan",37,17,"#5a3b28","#3d6b57","Discord later? Bring pizza."],["Jaz",9,17,"#111","#5b3f66","Hey. I like ur piercings."],["Myra",17,17,"#c9707a","#ff8fbd","Boo! Did I scare u? Say yes."],["Feri bácsi",20,24,"#ccc","#35558c","Szia! (Hi!) The fish are shy tonight."],["Abu Sami",43,17,"#222","#eee","Yalla (come on), coffee is ready."]];
+let joined=false,mood=MOODS[0],joy=50;
+function cheer(n){joy=Math.max(0,Math.min(100,joy+n));$("joy").value=joy;$("fname").textContent=other()+": "+mood[0]}
+function pop(a,b){const e=$("pop");e.textContent=a+"\n"+b;e.className="";void e.offsetWidth;e.className="go"}
+function begin(){const l=who===L;joined=false;mood=MOODS[Math.random()*MOODS.length|0];joy=mood[1];cheer(0);
+ P.bag=P.bag||(l?{"Guitar":1,"Cigarettes":1,"Nirvana cassette":1,"Baggy hoodie":1}:{"Pink blanket":1,"Fluffy sweater":1});
+ Object.assign(p,{x:(l?31:6)*T,y:224});Object.assign(q,{x:(l?21:26)*T+8,y:262});pop(other()+" feels "+mood[0],"Meet at the bridge")}
+function join(){joined=true;cheer(10);pop("Together","You are holding hands");say(other(),mood[2])}
+function add(to,tag,text,fn){const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;to.append(e);return e}
+function panel(title){const j=$("journal");j.hidden=false;target=down=stick=null;keys={};j.replaceChildren();add(j,"h2",title);return j}
+const shut=()=>$("journal").hidden=true;
+function give(k){if(!joined)return pop("Not together yet","Go to the bridge first");const v=other()===V;
+ const d=k==="White chocolate"?(v?20:5):k==="Dark chocolate"?(v?5:20):k==="Coffee"?(v?-10:20):k==="Flowers"&&(mood[0]==="upset"||mood[0]==="sad")?30:10;
+ P.bag[k]--;save();cheer(d);pop(k,d>0?other()+" liked it":other()+" does not like coffee")}
+function bag(){const j=panel("Bag");for(const[k,n]of Object.entries(P.bag)){if(!n)continue;const r=add(j,"p",(k===SHORTS?"★ LEGENDARY: ":"")+k+" × "+n+" ");if(k===SHORTS)r.className="legend";if(GIFTS.includes(k))add(r,"button","Give",()=>{give(k);bag()})}add(j,"button","Close",shut)}
+function shop(){const cart=[],j=panel("Supermarket"),t=add(j,"p","Basket: empty");GIFTS.forEach(i=>add(j,"button",i,()=>{cart.push(i);t.textContent="Basket: "+cart.join(", ")}));add(j,"p","");
+ add(j,"button","Self-checkout",()=>{if(!cart.length)return;cart.forEach(i=>P.bag[i]=(P.bag[i]||0)+1);save();shut();pop("Beep","Added to your bag")});add(j,"button","Close",shut)}
+function dig(){P.digs=(P.digs||0)+1;const f=!P.bag[SHORTS]&&(Math.random()<.07||P.digs>=15)?SHORTS:["Shiny rock","Old coin","Guitar pick","Lump of dirt"][Math.random()*4|0];P.bag[f]=(P.bag[f]||0)+1;save();pop(f===SHORTS?"★ LEGENDARY ★":"You dug up",f)}
+function wall(){const j=panel("Our wall");S.wall=S.wall||[];S.wall.forEach(n=>add(j,"p",n));const i=add(j,"textarea","");i.setAttribute("aria-label","Write a note or paste their wall");
+ add(j,"button","Pin",()=>{const v=i.value.trim();if(!v)return;let a;try{a=v[0]==="["?JSON.parse(v):[who+": "+v]}catch(e){return pop("Could not read that","Copy it again")}S.wall=[...new Set([...S.wall,...a.map(String)])];write("lv2:shared",S);wall()});
+ add(j,"button","Copy wall to send",()=>navigator.clipboard.writeText(JSON.stringify(S.wall)).then(()=>pop("Copied","They paste it on their wall")).catch(()=>pop("Could not copy","Open the game in your browser")));add(j,"button","Close",shut)}
+function extras(list){const txt=(t,x,y)=>{g.fillStyle="#fff";g.fillText(t,x,y)};
+ NPC.forEach(([n,x,y,h,c])=>list.push([y*T,()=>{const X=x*T,Y=y*T;box(g,col(c),X-5,Y-11,10,11);box(g,col("#f2c6a0"),X-5,Y-19,10,8);box(g,col(h),X-6,Y-22,12,5);box(g,"#241c38",X-3,Y-15,2,2);box(g,"#241c38",X+1,Y-15,2,2);txt(n,X,Y-25)}]));
+ list.push([13*T,()=>{const X=18*T,Y=10*T;box(g,"#cfc3b8",X,Y,10,44);box(g,"#cfc3b8",X+30,Y,10,44);box(g,"#cfc3b8",X-4,Y-10,48,14);txt("Vác arch",X+20,Y-14)}],
+  [14*T,()=>{const X=34*T,Y=13*T;box(g,"#b3122e",X,Y,44,14);box(g,"#7d0f1f",X+10,Y-10,24,11);box(g,"#9ec5ff",X+14,Y-8,16,8);box(g,"#111",X+5,Y+12,9,6);box(g,"#111",X+31,Y+12,9,6)}],
+  [9*T,()=>{box(g,"#666",43*T,8*T,34,24);box(g,"#111",43*T+9,8*T+8,16,16);txt("Mine",44*T,8*T-4)}],
+  [9*T,()=>{for(let i=0;i<8;i++)box(g,i%2?"#ff4d6d":"#fff",26*T+i%4*7,9*T+(i/4|0)*8,4,4)}],
+  [15*T,()=>{txt("Hungary",20*T,15*T-3);txt("Saudi",28*T,15*T-3)}])}
+function hands(){if(joined&&!sit&&Math.hypot(p.x-q.x,p.y-q.y)<30){g.strokeStyle="#f2c6a0";g.beginPath();g.moveTo(p.x,p.y-7);g.lineTo(q.x,q.y-7);g.stroke();g.fillStyle="#ff4d6d";g.fillText("♥",(p.x+q.x)/2,Math.min(p.y,q.y)-26)}}
+function carView(){box(g,"#1a0a10",0,0,224,144);box(g,"#1b1a3a",20,12,184,64);for(let i=0;i<30;i++)box(g,"#fff",24+i*47%176,16+i*19%50,1,1);box(g,"#35558c",20,60,184,16);
+ box(g,"#7d0f1f",44,60,52,72);box(g,"#7d0f1f",128,60,52,72);g.save();g.scale(2,2);
+ if(joined||who===L)person(g,L,35,62,"down",0,true);if(joined||who===V)person(g,V,77,62,"down",0,true);g.restore();box(g,"#2a1118",0,118,224,26);box(g,"#111",56,112,30,8)}
+$("bbtn").onclick=()=>{if(!busy())bag()};$("wbtn").onclick=()=>{if(!busy())wall()};
+$("tease").onclick=()=>{if(busy())return;const ok=["happy","excited","flirty"].includes(mood[0]);cheer(ok?8:-8);say(other(),ok?"Hehe stoppp 😭":"Not now baby... be nice.")};
+
+// home page
+const now=new Date(),next24=new Date(now.getFullYear(),now.getMonth()+(now.getDate()>24?1:0),24);
+$("date24").textContent=now.getDate()===24?"Today is the 24th. Happy monthly anniversary.":Math.ceil((next24-now)/864e5)+" days until our next 24th.";
+for(const [a,b]of LETTERS){const d=document.createElement("details"),s=document.createElement("summary"),x=document.createElement("p");s.textContent=a;x.textContent=b;d.append(s,x);$("letters").append(d)}
+function lists(){const fill=(id,a)=>$(id).replaceChildren(...a.map(t=>Object.assign(document.createElement("li"),{textContent:t})));
+ fill("mems",S.mems);fill("caps",now>=OPEN?S.caps:[]);
+ $("capInfo").textContent=S.caps.length+" sealed. "+(now>=OPEN?"The capsule is open.":"Sealed until we pick the day: 24 December 2029 or 1 January 2030. Soft lock, this device only.")}
+for(const [btn,field,key]of[["addMem","mem","mems"],["seal","cap","caps"]])$(btn).onclick=()=>{const v=$(field).value.trim();if(!v)return;S[key].push(v);write("lv2:shared",S);$(field).value="";lists()};
+lists();requestAnimationFrame(loop);
+</script></body></html>
